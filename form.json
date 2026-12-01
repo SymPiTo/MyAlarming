@@ -1,0 +1,35 @@
+{
+    "elements": [
+        {
+            "type": "CheckBox",
+            "name": "Active",
+            "caption": "Aktiv"
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "UpdateInterval",
+            "caption": "Aktualisierungsintervall (Sek.)",
+            "minimum": 0,
+            "maximum": 86400
+        }
+    ],
+    "actions": [
+        {
+            "type": "Button",
+            "caption": "Status aktualisieren",
+            "onClick": "MM_UpdateStatus($id);"
+        }
+    ],
+    "status": [
+        {
+            "code": 102,
+            "icon": "active",
+            "caption": "Modul ist aktiv"
+        },
+        {
+            "code": 201,
+            "icon": "error",
+            "caption": "Modul ist deaktiviert"
+        }
+    ]
+}

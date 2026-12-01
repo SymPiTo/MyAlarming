@@ -1,0 +1,11 @@
+{
+    "id": "{C40B56A5-D8DB-A02D-B993-71BCEFE10036}",
+    "name": "MyBattery",
+    "type": 3,
+    "vendor": "PiTo",
+    "aliases": [],
+    "parentRequirements": [],
+    "childRequirements": [],
+    "implemented": [],
+    "prefix": "BAT"
+}
