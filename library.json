@@ -1,0 +1,15 @@
+{
+    "id": "{9E8B7A6C-5D4E-3F2A-1B0C-9D8E7F6A5B4C}",
+    "author": "PiTo",
+    "name": "MyBattery",
+    "url": "https://github.com/SymPiTo/MyBattery",
+    "compatibility": {
+        "version": "9.1",
+    },
+    "version": "1.0",
+    "build": 0,
+    "date": 0,
+    "modules": [
+        "BatteryAlarm/module.json"
+    ]
+}
