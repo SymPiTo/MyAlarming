@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-class MeinModul extends IPSModule
+class MyBattery extends IPSModule
 {
     public function Create()
     {
