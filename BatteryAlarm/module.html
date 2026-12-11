@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MyBattery Kachel</title>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #5eead4 0%, #14b8a6 52%, #0f766e 100%);
+            --card-bg: rgba(255, 255, 255, 0.86);
+            --text: #042f2e;
+            --muted: #115e59;
+            --border: rgba(19, 78, 74, 0.24);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-gradient: linear-gradient(135deg, #134e4a 0%, #0f766e 52%, #115e59 100%);
+                --card-bg: rgba(15, 23, 42, 0.76);
+                --text: #f1f5f9;
+                --muted: #cbd5e1;
+                --border: rgba(153, 246, 228, 0.22);
+            }
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            min-height: 100%;
+            background: var(--bg-gradient);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        body {
+            padding-top: var(--tile-header-height, 48px);
+            padding-right: var(--tile-padding, 12px);
+            padding-bottom: var(--tile-padding, 12px);
+            padding-left: var(--tile-padding, 12px);
+        }
+
+        .summary {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 10px;
+            margin-bottom: 10px;
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .summary-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 13px;
+        }
+
+        .summary-label {
+            color: var(--muted);
+            font-weight: 500;
+        }
+
+        .summary-value {
+            font-weight: 700;
+            text-align: right;
+            color: var(--text);
+        }
+
+        .stats-link {
+            align-self: flex-end;
+            background: rgba(15, 118, 110, 0.16);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 8px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--text);
+            cursor: pointer;
+        }
+
+        .stats-link:hover {
+            background: rgba(15, 118, 110, 0.28);
+        }
+
+        #statsPanel {
+            display: none;
+            margin-top: 8px;
+            overflow-x: auto;
+            font-size: 12px;
+            border-top: 1px solid var(--border);
+            padding-top: 8px;
+            color: var(--text);
+        }
+
+        #statsPanel table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        #statsPanel th,
+        #statsPanel td {
+            padding: 4px 6px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        .card {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px;
+            background: var(--card-bg);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .card.is-weak {
+            border-color: #ef4444;
+        }
+
+        .top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+
+        .value {
+            font-size: 16px;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .name {
+            font-size: 13px;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .type {
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .empty {
+            padding: 12px;
+            font-size: 13px;
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <div id="summary" class="summary">
+        <div class="summary-row">
+            <span class="summary-label">Anzahl schwacher Batterien</span>
+            <span id="weakCount" class="summary-value">0</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Schwache Batterien (Übersicht)</span>
+            <span id="weakList" class="summary-value">Keine schwachen Batterien</span>
+        </div>
+        <button id="openStatsBtn" type="button" class="stats-link">Batterie-Lebensdauer (Statistik)</button>
+        <div id="statsPanel"></div>
+    </div>
+
+    <div id="app" class="grid">
+        <div class="empty">Warte auf Batteriedaten...</div>
+    </div>
+
+    <script>
+        let currentStatsHtml = "";
+
+        function escapeHtml(value) {
+            return String(value ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;");
+        }
+
+        function isDarkMode() {
+            return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        }
+
+        function getStatusColor(percent, isWeak, threshold) {
+            const dark = isDarkMode();
+            if (isWeak || (typeof percent === "number" && percent <= threshold)) {
+                return dark ? "#f87171" : "#dc2626";
+            }
+            if (typeof percent === "number" && percent < 40) {
+                return dark ? "#facc15" : "#b45309";
+            }
+            return dark ? "#f1f5f9" : "#042f2e";
+        }
+
+        function getSegmentCount(percent, isWeak, threshold) {
+            if (isWeak || (typeof percent === "number" && percent <= threshold)) {
+                return 1;
+            }
+            if (typeof percent === "number" && percent < 40) {
+                return 2;
+            }
+            return 3;
+        }
+
+        function buildBatteryIcon(percent, isWeak, threshold) {
+            const color = getStatusColor(percent, isWeak, threshold);
+            const segments = getSegmentCount(percent, isWeak, threshold);
+
+            const bar1 = segments >= 1
+                ? `<rect x="4" y="4.5" width="4.5" height="7" rx="1" fill="${color}"/>`
+                : "";
+            const bar2 = segments >= 2
+                ? `<rect x="10.2" y="4.5" width="4.5" height="7" rx="1" fill="${color}"/>`
+                : "";
+            const bar3 = segments >= 3
+                ? `<rect x="16.4" y="4.5" width="4.5" height="7" rx="1" fill="${color}"/>`
+                : "";
+
+            return `
+                <svg width="30" height="16" viewBox="0 0 30 16" aria-hidden="true">
+                    <rect x="1.5" y="2" width="23" height="12" rx="2.5" fill="none" stroke="${color}" stroke-width="1.8"/>
+                    <rect x="25.5" y="5" width="3" height="6" rx="1" fill="${color}"/>
+                    ${bar1}
+                    ${bar2}
+                    ${bar3}
+                </svg>
+            `;
+        }
+
+        function updateSummary(payload) {
+            const count = typeof payload?.weakCount === "number" ? payload.weakCount : 0;
+            const listText = typeof payload?.weakList === "string" && payload.weakList.trim() !== ""
+                ? payload.weakList
+                : "Keine schwachen Batterien";
+
+            if (typeof payload?.statsHtml === "string") {
+                currentStatsHtml = payload.statsHtml;
+                const panel = document.getElementById("statsPanel");
+                if (panel && panel.style.display !== "none") {
+                    panel.innerHTML = currentStatsHtml || "<div>Keine Statistikdaten vorhanden.</div>";
+                }
+            }
+
+            const countEl = document.getElementById("weakCount");
+            const listEl = document.getElementById("weakList");
+            const dark = isDarkMode();
+            const summaryColor = count > 0
+                ? (dark ? "#f87171" : "#dc2626")
+                : (dark ? "#f1f5f9" : "#042f2e");
+
+            countEl.textContent = String(count);
+            countEl.style.color = summaryColor;
+
+            listEl.textContent = listText;
+            listEl.style.color = summaryColor;
+        }
+
+        function extractPayload(raw) {
+            if (!raw) {
+                return null;
+            }
+            let current = raw;
+            for (let i = 0; i < 3; i++) {
+                if (typeof current === "string") {
+                    try {
+                        current = JSON.parse(current);
+                    } catch (_) {
+                        break;
+                    }
+                }
+                if (current && Array.isArray(current.batteries)) {
+                    return current;
+                }
+                if (current && typeof current === "object") {
+                    current = current.payload ?? current.data ?? current.value ?? null;
+                } else {
+                    break;
+                }
+            }
+            return null;
+        }
+
+        function renderBatteries(payload) {
+            updateSummary(payload);
+
+            const app = document.getElementById("app");
+            const items = Array.isArray(payload?.batteries) ? payload.batteries : [];
+            const threshold = typeof payload?.thresholdPercent === "number" ? payload.thresholdPercent : 20;
+
+            if (items.length === 0) {
+                app.innerHTML = `<div class="empty">Keine Batterien konfiguriert.</div>`;
+                return;
+            }
+
+            app.innerHTML = items.map((bat) => {
+                const name = String(bat.name ?? "Batterie");
+                const type = String(bat.type ?? "");
+                const isWeak = Boolean(bat.isWeak);
+                const percent = typeof bat.percent === "number" ? Math.round(bat.percent) : null;
+                const valueText = percent !== null ? `${percent}%` : String(bat.fallbackText ?? "—");
+                const color = getStatusColor(percent, isWeak, threshold);
+
+                const safeName = escapeHtml(name);
+                const safeType = escapeHtml(type);
+                const safeValue = escapeHtml(valueText);
+
+                return `
+                    <div class="card ${isWeak ? "is-weak" : ""}" title="${safeName}">
+                        <div class="top">
+                            <span class="value" style="color:${color};">${safeValue}</span>
+                            ${buildBatteryIcon(percent, isWeak, threshold)}
+                        </div>
+                        <div class="name" style="color:${color};">${safeName}</div>
+                        ${type ? `<div class="type">${safeType}</div>` : ""}
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function handleMessage(raw) {
+            const payload = extractPayload(raw);
+            if (payload) {
+                renderBatteries(payload);
+            }
+        }
+
+        document.getElementById("openStatsBtn").addEventListener("click", () => {
+            const panel = document.getElementById("statsPanel");
+            const isOpen = panel.style.display !== "none";
+            if (isOpen) {
+                panel.style.display = "none";
+                return;
+            }
+            panel.innerHTML = currentStatsHtml || "<div>Keine Statistikdaten vorhanden.</div>";
+            panel.style.display = "block";
+        });
+
+        window.addEventListener("message", (event) => {
+            handleMessage(event?.data);
+        });
+    </script>
+</body>
+</html>

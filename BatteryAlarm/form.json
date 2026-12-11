@@ -6,18 +6,140 @@
             "caption": "Aktiv"
         },
         {
+            "type": "CheckBox",
+            "name": "EnableVisuNotification",
+            "caption": "Bildschirm-Benachrichtigung bei schwacher Batterie ausgeben"
+        },
+        {
+            "type": "SelectInstance",
+            "name": "VisuInstanceID",
+            "caption": "Visualisierungs-Instanz (VISU)"
+        },
+        {
+            "type": "CheckBox",
+            "name": "AutoDetectChange",
+            "caption": "Automatische Batteriewechsel-Erkennung aktiv"
+        },
+        {
             "type": "NumberSpinner",
             "name": "UpdateInterval",
             "caption": "Aktualisierungsintervall (Sek.)",
             "minimum": 0,
             "maximum": 86400
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "LowThresholdPercent",
+            "caption": "Warnschwelle Prozent (%)",
+            "suffix": "%",
+            "minimum": 1,
+            "maximum": 99
+        },
+        {
+            "type": "NumberSpinner",
+            "name": "LowThresholdVolt",
+            "caption": "Warnschwelle Spannung (V)",
+            "suffix": "V",
+            "digits": 2,
+            "minimum": 0.1,
+            "maximum": 100.0
+        },
+        {
+            "type": "List",
+            "name": "Batteries",
+            "caption": "Überwachte Batterien (1. Ladewert Int, 2. Zustand Bool)",
+            "rowCount": 8,
+            "add": true,
+            "delete": true,
+            "sort": {
+                "column": "Name",
+                "direction": "ascending"
+            },
+            "columns": [
+                {
+                    "caption": "Bezeichnung",
+                    "name": "Name",
+                    "width": "180px",
+                    "add": "",
+                    "edit": {
+                        "type": "ValidationTextBox"
+                    }
+                },
+                {
+                    "caption": "Batterietyp",
+                    "name": "BatteryType",
+                    "width": "120px",
+                    "add": "",
+                    "edit": {
+                        "type": "ValidationTextBox"
+                    }
+                },
+                {
+                    "caption": "1. Batterieladewert (Int)",
+                    "name": "LevelVarID",
+                    "width": "200px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectVariable",
+                        "validTypes": [1]
+                    }
+                },
+                {
+                    "caption": "Einheit Ladewert",
+                    "name": "LevelUnit",
+                    "width": "115px",
+                    "add": "percent",
+                    "edit": {
+                        "type": "Select",
+                        "options": [
+                            {
+                                "caption": "% (0-100)",
+                                "value": "percent"
+                            },
+                            {
+                                "caption": "Volt (V)",
+                                "value": "volt"
+                            }
+                        ]
+                    }
+                },
+                {
+                    "caption": "2. Batteriezustand (Bool)",
+                    "name": "StateVarID",
+                    "width": "200px",
+                    "add": 0,
+                    "edit": {
+                        "type": "SelectVariable",
+                        "validTypes": [0]
+                    }
+                },
+                {
+                    "caption": "Bool invertiert (true = gut)",
+                    "name": "InvertBool",
+                    "width": "145px",
+                    "add": false,
+                    "edit": {
+                        "type": "CheckBox"
+                    }
+                }
+            ]
         }
     ],
     "actions": [
         {
             "type": "Button",
             "caption": "Status aktualisieren",
-            "onClick": "MM_UpdateStatus($id);"
+            "onClick": "BAT_UpdateStatus($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Alle Batterien jetzt auswerten",
+            "onClick": "BAT_EvaluateAll($id);"
+        },
+        {
+            "type": "Button",
+            "caption": "Warn-Benachrichtigungen zurücksetzen",
+            "onClick": "BAT_ResetWeakNotifications($id);"
         }
     ],
     "status": [
