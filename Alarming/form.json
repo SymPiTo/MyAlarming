@@ -1,0 +1,185 @@
+{
+  "elements": [{
+      "name": "Password",
+      "type": "PasswordTextBox",
+      "caption": "Password"
+    },
+    {
+      "name": "FKBCamShot",
+      "type": "CheckBox",
+      "caption": "CamShot"
+    },
+    {
+    "name": "FTPPassword",
+    "type": "PasswordTextBox",
+    "caption": "FTP_Password"
+    },
+    {
+      "type": "Label",
+      "label": "Modul Telegram verwenden."
+    },
+    {
+      "name": "Telegram",
+      "type": "CheckBox",
+      "caption": "Telegram Modul"
+
+    },
+    {
+      "type": "SelectInstance",
+      "name": "TelegramID",
+      "caption": "Modul Telegram"
+    },
+    {
+      "type": "NumberSpinner",
+      "name": "SenderID",
+      "caption": "Telegram Sender ID",
+      "digits": 0
+    },
+    {
+      "type": "Label",
+      "label": "Alexa Text To Speech verwenden."
+    },
+    {
+      "name": "AlexaTTS",
+      "type": "CheckBox",
+      "caption": "Alexa TTS"
+
+    },
+    {
+      "type": "Label",
+      "label": "Webfront anlegen."
+    },
+    {
+      "name": "A_Webfront",
+      "type": "CheckBox",
+      "caption": "Webfront"
+
+    },
+    {
+      "type": "SelectInstance",
+      "name": "EchoID",
+      "caption": "Alexa Echo Gerät"
+    },
+    {
+      "type": "Label",
+      "label": "Add/Delete Water sensor variables, which trigger the alarm"
+    },
+    {
+      "type": "List",
+      "name": "WaterSensors",
+      "caption": "Water Sensors",
+      "rowCount": 5,
+      "add": true,
+      "delete": true,
+      "sort": {
+        "column": "ID",
+        "direction": "ascending"
+      },
+      "columns": [{
+        "name": "ID",
+        "label": "ID",
+        "width": "auto",
+        "add": 0,
+        "edit": {
+          "type": "SelectVariable"
+        }
+      }],
+      "values": [{
+
+      }]
+    },
+    {
+      "type": "Label",
+      "label": "Add/Delete Battery sensor variables, which trigger the alarm"
+    },
+    {
+      "type": "List",
+      "name": "Battery",
+      "caption": "Batteries",
+      "rowCount": 5,
+      "add": true,
+      "delete": true,
+      "sort": {
+        "column": "ID",
+        "direction": "ascending"
+      },
+      "columns": [{
+        "name": "ID",
+        "label": "ID",
+        "width": "auto",
+        "add": 0,
+        "edit": {
+          "type": "SelectVariable"
+        }
+      }],
+      "values": [{
+
+      }]
+    },
+    {
+      "type": "Label",
+      "label": "Add/Delete Window Open variables, which trigger the alarm"
+    },
+    {
+      "type": "List",
+      "name": "WinOpen",
+      "caption": "Window Open",
+      "rowCount": 5,
+      "add": true,
+      "delete": true,
+      "sort": {
+        "column": "ID",
+        "direction": "ascending"
+      },
+      "columns": [{
+        "name": "ID",
+        "label": "ID",
+        "width": "auto",
+        "add": 0,
+        "edit": {
+          "type": "SelectVariable"
+        }
+      }],
+      "values": [{
+
+      }]
+    },
+    {
+      "type": "Label",
+      "label": "Add/Delete target variables, which trigger the alarm"
+    },
+    {
+      "type": "List",
+      "name": "SecAlarms",
+      "caption": "Security Alarms",
+      "rowCount": 5,
+      "add": true,
+      "delete": true,
+      "sort": {
+        "column": "ID",
+        "direction": "ascending"
+      },
+      "columns": [{
+        "name": "ID",
+        "label": "ID",
+        "width": "auto",
+        "add": 0,
+        "edit": {
+          "type": "SelectVariable"
+        }
+      }],
+      "values": []
+    }
+  ],
+  "status": [{
+      "code": 200,
+      "icon": "error",
+      "caption": "Alexa Remote Module nicht installiert!!"
+    },
+    {
+      "code": 201,
+      "icon": "error",
+      "caption": "Telegram Messenger Module nicht installiert!"
+    }
+  ]
+}

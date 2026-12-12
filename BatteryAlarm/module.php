@@ -47,7 +47,7 @@ class MyBattery extends IPSModuleStrict
 
         // Falls aus früherer Version vorhanden, alte Variablen entfernen
         foreach (['LowestLevel', 'TileOverview'] as $legacyIdent) {
-            if ($this->GetIDForIdent($legacyIdent) > 0) {
+            if ($this->HasIdent($legacyIdent)) {
                 $this->UnregisterVariable($legacyIdent);
             }
         }
@@ -335,7 +335,7 @@ class MyBattery extends IPSModuleStrict
 
             // Schwach-Variable über $this->SetValue aktualisieren
             $identWeak = 'BatWeak_' . $key;
-            if ($this->GetIDForIdent($identWeak) > 0) {
+            if ($this->HasIdent($identWeak)) {
                 $this->SetValue($identWeak, $isWeak);
             }
 
@@ -370,7 +370,7 @@ class MyBattery extends IPSModuleStrict
     {
         $weakCount = (int) $this->GetValue('WeakCount');
         $weakList = (string) $this->GetValue('WeakList');
-        $statsVarID = $this->GetIDForIdent('StatsTable');
+        $statsVarID = $this->HasIdent('StatsTable') ? $this->GetIDForIdent('StatsTable') : 0;
 
         if ($statsHtml === null) {
             $statsHtml = $this->BuildStatsHtml($this->GetStats(), time());
@@ -617,8 +617,19 @@ class MyBattery extends IPSModuleStrict
         $entryStats['lastChange'] = $now;
     }
 
+    private function HasIdent(string $ident): bool
+    {
+        if ($ident === '') {
+            return false;
+        }
+        return @IPS_GetObjectIDByIdent($ident, $this->InstanceID) > 0;
+    }
+
     private function UpdateVarName(string $ident, string $newName): void
     {
+        if (!$this->HasIdent($ident)) {
+            return;
+        }
         $varID = $this->GetIDForIdent($ident);
         if ($varID > 0 && IPS_ObjectExists($varID) && IPS_GetName($varID) !== $newName) {
             IPS_SetName($varID, $newName);

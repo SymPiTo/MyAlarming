@@ -1,0 +1,12 @@
+{
+	"id": "{C3FD4B5E-8C3F-F7EB-B304-E3A41E709169}",
+	"name": "MyAlarmimg",
+	"type": 3,
+	"vendor": "PiTo",
+	"aliases": ["Alarming"],
+     "url": "",
+	"parentRequirements": [],
+	"childRequirements": [],
+	"implemented": [],
+	"prefix": "ALM"
+}
