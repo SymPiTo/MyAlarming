@@ -1,5 +1,5 @@
 <?php
-
+// Kommentar
 declare(strict_types=1);
 
 require_once __DIR__ . '/../libs/NetworkTraits1.php';
