@@ -5,7 +5,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/../libs/NetworkTraits1.php';
 require_once __DIR__ . '/../libs/MyHelper.php';
 
-class MyAlarming extends IPSModuleStrict
+class Alarming extends IPSModuleStrict
 {
     use DebugHelper;
     use ModuleHelper;
