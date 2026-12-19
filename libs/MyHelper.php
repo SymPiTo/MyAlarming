@@ -34,28 +34,33 @@ trait LogErrorToFile
 
 trait DebugHelper
 {
-    protected function SendDebug(string $Message, mixed $Data, int $Format): void
+    protected function SendDebug(string $Message, string $Data, int $Format): bool
+    {
+        return parent::SendDebug($Message, $Data, $Format);
+    }
+
+    protected function SendDebugData(string $Message, mixed $Data, int $Format = 0): void
     {
         if (is_object($Data)) {
             foreach (get_object_vars($Data) as $key => $value) {
-                $this->SendDebug($Message . ':' . $key, $value, 1);
+                $this->SendDebugData($Message . ':' . $key, $value, 1);
             }
             return;
         }
 
         if (is_array($Data)) {
             foreach ($Data as $key => $value) {
-                $this->SendDebug($Message . ':' . $key, $value, 0);
+                $this->SendDebugData($Message . ':' . $key, $value, 0);
             }
             return;
         }
 
         if (is_bool($Data)) {
-            parent::SendDebug($Message, $Data ? 'TRUE' : 'FALSE', 0);
+            $this->SendDebug($Message, $Data ? 'TRUE' : 'FALSE', 0);
             return;
         }
 
-        parent::SendDebug($Message, (string) $Data, $Format);
+        $this->SendDebug($Message, (string) $Data, $Format);
     }
 }
 

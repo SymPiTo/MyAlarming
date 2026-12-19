@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<style>
+  :root {
+    color-scheme: light dark;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  body {
+    margin: 0;
+    padding: 12px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100vh;
+  }
+  .tile {
+    border-radius: 10px;
+    padding: 12px;
+    height: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    border: 1px solid rgba(128, 128, 128, 0.25);
+    background: rgba(128, 128, 128, 0.08);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .tile.is-alarm {
+    background: rgba(220, 38, 38, 0.18);
+    border-color: rgba(220, 38, 38, 0.65);
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .title {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(100, 116, 139, 0.25);
+  }
+  .badge.active {
+    background: rgba(22, 163, 74, 0.25);
+    color: #16a34a;
+  }
+  .badge.alarm {
+    background: rgba(220, 38, 38, 0.28);
+    color: #dc2626;
+  }
+  .message {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+  .footer {
+    font-size: 11px;
+    opacity: 0.65;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+  <div id="tile" class="tile">
+    <div class="header">
+      <span class="title">Alarmüberwachung</span>
+      <span id="statusBadge" class="badge">Inaktiv</span>
+    </div>
+    <div id="alarmMessage" class="message">{{ALARM_TEXT}}</div>
+    <div class="footer">Instanz #{{INSTANCE_ID}}</div>
+  </div>
+
+  <script>
+    const tileEl = document.getElementById('tile');
+    const badgeEl = document.getElementById('statusBadge');
+    const msgEl = document.getElementById('alarmMessage');
+
+    function renderState(modActive, alarmText) {
+      const hasAlarm = typeof alarmText === 'string' && alarmText.trim().length > 0;
+      tileEl.classList.toggle('is-alarm', hasAlarm);
+
+      if (hasAlarm) {
+        badgeEl.textContent = 'ALARM';
+        badgeEl.className = 'badge alarm';
+        msgEl.textContent = alarmText;
+      } else if (modActive) {
+        badgeEl.textContent = 'Aktiv';
+        badgeEl.className = 'badge active';
+        msgEl.textContent = 'Keine aktiven Alarme';
+      } else {
+        badgeEl.textContent = 'Aus';
+        badgeEl.className = 'badge';
+        msgEl.textContent = 'Überwachung deaktiviert';
+      }
+    }
+
+    renderState({{MOD_ACTIVE}} === 1, msgEl.textContent);
+
+    window.addEventListener('message', (event) => {
+      if (!event || typeof event.data !== 'string') return;
+      try {
+        const parsed = JSON.parse(event.data);
+        const data = parsed && typeof parsed.data !== 'undefined' ? parsed.data : parsed;
+        const obj = typeof data === 'string' ? JSON.parse(data) : data;
+        if (obj && typeof obj === 'object') {
+          renderState(Boolean(obj.modActive), String(obj.alarmText ?? ''));
+        }
+      } catch (e) {
+        // Ignoriere nicht-JSON Nachrichten
+      }
+    });
+  </script>
+</body>
+</html>
