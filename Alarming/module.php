@@ -8,19 +8,15 @@ class Alarming extends IPSModuleStrict
     {
         parent::Create();
 
-        // Eigene HTML-Kachel aktivieren (1 = HTML)
         $this->SetVisualizationType(1);
 
-        // Eigenschaften registrieren
         $this->RegisterPropertyString('Sensors', '[]');
         $this->RegisterPropertyBoolean('ModActive', false);
 
-        // Benachrichtigungskanäle (Kachelansicht, Handy / WebFront, Telegram)
         $this->RegisterPropertyBoolean('Tablet', true);
         $this->RegisterPropertyInteger('VisID', 0);
         $this->RegisterPropertyInteger('TabletID', 0);
 
-        // New property: indicates whether mobile notifications are active
         $this->RegisterPropertyBoolean('Mobile', false);
         $this->RegisterPropertyInteger('MobileID', 0);
 
@@ -28,16 +24,20 @@ class Alarming extends IPSModuleStrict
         $this->RegisterPropertyInteger('TelegramModulID', 0);
         $this->RegisterPropertyInteger('SenderID', 0);
 
-        // Attribute für ausgelöste Sensoren (varID => true)
         $this->RegisterAttributeString('TriggerList', '{}');
+        $this->RegisterAttributeString('LastInstanceName', '');
+        $this->RegisterAttributeBoolean('LastNotifySent', false);
 
-        // Statusvariable für aktuelle Alarmmeldungen
         $this->RegisterVariableString('Alarm', 'Alarm', '', 10);
+        $this->RegisterMessage(0, IPS_KERNELMESSAGE);
     }
 
     public function ApplyChanges(): void
     {
         parent::ApplyChanges();
+
+        $this->RegisterMessage(0, IPS_KERNELMESSAGE);
+        $this->WriteAttributeString('LastInstanceName', IPS_GetName($this->InstanceID));
 
         $oldSensorIDs = $this->getRegisteredSensorIDs();
         $sensorConfig = $this->parseSensorsConfig($this->ReadPropertyString('Sensors'));
@@ -45,15 +45,12 @@ class Alarming extends IPSModuleStrict
 
         foreach (array_diff($newSensorIDs, $oldSensorIDs) as $varID) {
             $this->RegisterMessage($varID, VM_UPDATE);
-            $this->SendDebug('Added', (string) $varID, 0);
         }
 
         foreach (array_diff($oldSensorIDs, $newSensorIDs) as $varID) {
             $this->UnregisterMessage($varID, VM_UPDATE);
-            $this->SendDebug('Deleted', (string) $varID, 0);
         }
 
-        // Entfernte Sensoren aus TriggerList bereinigen
         $triggerArray = $this->readTriggerList();
         foreach (array_keys($triggerArray) as $trackedID) {
             if (!in_array((int) $trackedID, $newSensorIDs, true)) {
@@ -62,11 +59,18 @@ class Alarming extends IPSModuleStrict
         }
         $this->writeTriggerList($triggerArray);
 
+        if (count($triggerArray) === 0) {
+            $this->WriteAttributeBoolean('LastNotifySent', false);
+        }
+
         $this->refreshAlarmSummary($sensorConfig, $triggerArray);
         $this->updateVisualization();
 
-        $this->SendDebug('aktMessages', (string) json_encode($this->GetMessageList()), 0);
-        $this->SetStatus(102);
+        $this->refreshAlarmSummary($sensorConfig, $triggerArray);
+        $this->updateVisualization();
+
+        $statusCode = $this->validateConfigurationStatus();
+        $this->SetStatus($statusCode);
     }
 
     public function Destroy(): void
@@ -80,25 +84,47 @@ class Alarming extends IPSModuleStrict
         $html = is_file($templatePath) ? (string) file_get_contents($templatePath) : '<div>module.html fehlt</div>';
 
         $modActive = $this->ReadPropertyBoolean('ModActive');
-        $alarmText = (string) $this->GetValue('Alarm');
+        $instanceName = IPS_GetName($this->InstanceID);
+        $sensorConfig = $this->parseSensorsConfig($this->ReadPropertyString('Sensors'));
+        $triggerArray = $this->readTriggerList();
+        $tileAlarmText = $this->buildTileAlarmSummary($sensorConfig, $triggerArray);
+        $alarmType = $tileAlarmText !== '' ? $this->detectAlarmTypeFromTriggers($sensorConfig, $triggerArray) : 'none';
 
         return strtr($html, [
-            '{{INSTANCE_ID}}' => (string) $this->InstanceID,
-            '{{MOD_ACTIVE}}'  => $modActive ? '1' : '0',
-            '{{ALARM_TEXT}}'  => htmlspecialchars($alarmText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            '{{INSTANCE_ID}}'   => (string) $this->InstanceID,
+            '{{INSTANCE_NAME}}' => htmlspecialchars($instanceName, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            '{{MOD_ACTIVE}}'    => $modActive ? '1' : '0',
+            '{{ALARM_TYPE}}'    => $alarmType,
+            '{{ALARM_TEXT}}'    => htmlspecialchars($tileAlarmText, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'),
+            '{{NOTIFY_MOBILE}}'   => $this->ReadPropertyBoolean('Mobile') ? '1' : '0',
+            '{{NOTIFY_TELEGRAM}}' => $this->ReadPropertyBoolean('Telegram') ? '1' : '0',
+            '{{NOTIFY_SENT}}'     => $this->ReadAttributeBoolean('LastNotifySent') ? '1' : '0',
         ]);
     }
 
     public function MessageSink(int $TimeStamp, int $SenderID, int $Message, array $Data): void
     {
+        if ($Message === IPS_KERNELMESSAGE) {
+            $kernelMsg = (int) ($Data[0] ?? 0);
+            $objectID = (int) ($Data[1] ?? 0);
+            $currentName = IPS_GetName($this->InstanceID);
+            $lastName = $this->ReadAttributeString('LastInstanceName');
+
+            $isChangeMsg = defined('KR_CHANGE') ? ($kernelMsg === KR_CHANGE) : true;
+            if ($objectID === $this->InstanceID && ($isChangeMsg || $currentName !== $lastName)) {
+                if ($currentName !== $lastName) {
+                    $this->WriteAttributeString('LastInstanceName', $currentName);
+                    $this->updateVisualization();
+                }
+            }
+            return;
+        }
+
         if ($Message !== VM_UPDATE || !IPS_VariableExists($SenderID)) {
             return;
         }
 
-        $this->SendDebug('VM_UPDATE', 'angesprochen: ' . $SenderID, 0);
-
         if (!$this->ReadPropertyBoolean('ModActive')) {
-            $this->SendDebug('ALARM', 'Modul ist deaktiviert (ModActive = false).', 0);
             return;
         }
 
@@ -116,11 +142,16 @@ class Alarming extends IPSModuleStrict
 
             if (!$alreadyActive) {
                 $messageText = $this->buildSensorAlarmMessage($SenderID, $sensorConfig[$SenderID]);
-                $this->SendDebug('ALARM', 'Ausgelöst: ' . $messageText, 0);
-                $this->dispatchNotifications($SenderID, $messageText, $sensorConfig[$SenderID]);
+                $sent = $this->dispatchNotifications($SenderID, $messageText, $sensorConfig[$SenderID]);
+                if ($sent) {
+                    $this->WriteAttributeBoolean('LastNotifySent', true);
+                }
             }
         } else {
             unset($triggerArray[$SenderID]);
+            if (count($triggerArray) === 0) {
+                $this->WriteAttributeBoolean('LastNotifySent', false);
+            }
         }
 
         $this->writeTriggerList($triggerArray);
@@ -130,22 +161,85 @@ class Alarming extends IPSModuleStrict
 
     private function updateVisualization(): void
     {
+        $sensorConfig = $this->parseSensorsConfig($this->ReadPropertyString('Sensors'));
+        $triggerArray = $this->readTriggerList();
+        $tileAlarmText = $this->buildTileAlarmSummary($sensorConfig, $triggerArray);
+
         $payload = [
-            'modActive' => $this->ReadPropertyBoolean('ModActive'),
-            'alarmText' => (string) $this->GetValue('Alarm'),
+            'modActive'     => $this->ReadPropertyBoolean('ModActive'),
+            'alarmText'     => $tileAlarmText,
+            'alarmType'     => $tileAlarmText !== '' ? $this->detectAlarmTypeFromTriggers($sensorConfig, $triggerArray) : 'none',
+            'instanceName'  => IPS_GetName($this->InstanceID),
+            'notifyMobile'  => $this->ReadPropertyBoolean('Mobile'),
+            'notifyTelegram'=> $this->ReadPropertyBoolean('Telegram'),
+            'notifySent'    => $this->ReadAttributeBoolean('LastNotifySent'),
         ];
 
         $encoded = json_encode($payload);
         if (is_string($encoded)) {
+            $this->SendDebug('VISU_SEND', $encoded, 0);
             $this->UpdateVisualizationValue($encoded);
         }
     }
 
-    /**
-     * Baut die Alarmmeldung für einen einzelnen Sensor auf.
-     *
-     * @param array{ID: int, AlarmText: string} $config
-     */
+    private function buildTileAlarmSummary(array $sensorConfig, array $triggerArray): string
+    {
+        $texts = [];
+
+        foreach ($triggerArray as $varID => $active) {
+            if (!$active) {
+                continue;
+            }
+            $id = (int) $varID;
+            if (!IPS_VariableExists($id)) {
+                continue;
+            }
+            $cfg = $sensorConfig[$id] ?? ['ID' => $id, 'AlarmText' => '', 'AlarmType' => 'auto'];
+            $customText = trim($cfg['AlarmText']);
+            $texts[] = $customText !== '' ? $customText : 'Alarm ausgelöst';
+        }
+
+        return implode(' | ', $texts);
+    }
+
+    private function detectAlarmTypeFromTriggers(array $sensorConfig, array $triggerArray): string
+    {
+        $detected = 'none';
+
+        foreach ($triggerArray as $varID => $active) {
+            if (!$active) {
+                continue;
+            }
+            $id = (int) $varID;
+            $cfg = $sensorConfig[$id] ?? ['ID' => $id, 'AlarmText' => '', 'AlarmType' => 'auto'];
+            $type = $cfg['AlarmType'];
+
+            if ($type === 'auto') {
+                $label = IPS_VariableExists($id) ? $this->getSensorDisplayName($id) : '';
+                $haystack = mb_strtolower($cfg['AlarmText'] . ' ' . $label);
+
+                if (preg_match('/rauch|feuer|brand|hitze|qualm|melder|co2/u', $haystack) === 1) {
+                    $type = 'fire';
+                } elseif (preg_match('/wasser|leck|feucht|flut|rohrbruch|keller/u', $haystack) === 1) {
+                    $type = 'water';
+                } else {
+                    $type = 'alert';
+                }
+            }
+
+            if ($type === 'fire') {
+                return 'fire';
+            }
+            if ($type === 'water') {
+                $detected = 'water';
+            } elseif ($detected === 'none') {
+                $detected = 'alert';
+            }
+        }
+
+        return $detected;
+    }
+
     private function buildSensorAlarmMessage(int $varID, array $config): string
     {
         $customText = trim($config['AlarmText']);
@@ -158,12 +252,6 @@ class Alarming extends IPSModuleStrict
         return 'Alarm ausgelöst: ' . $sensorLabel;
     }
 
-    /**
-     * Aktualisiert die Statusvariable 'Alarm' mit allen aktuell aktiven Sensoren.
-     *
-     * @param array<int, array{ID: int, AlarmText: string}> $sensorConfig
-     * @param array<int|string, mixed> $triggerArray
-     */
     private function refreshAlarmSummary(array $sensorConfig, array $triggerArray): void
     {
         $activeMessages = [];
@@ -175,26 +263,21 @@ class Alarming extends IPSModuleStrict
             if (!IPS_VariableExists($id)) {
                 continue;
             }
-            $cfg = $sensorConfig[$id] ?? ['ID' => $id, 'AlarmText' => ''];
+            $cfg = $sensorConfig[$id] ?? ['ID' => $id, 'AlarmText' => '', 'AlarmType' => 'auto'];
             $activeMessages[] = $this->buildSensorAlarmMessage($id, $cfg);
         }
 
         $this->SetValue('Alarm', implode(' | ', $activeMessages));
     }
 
-    /**
-     * Sendet die Alarmmeldung an alle aktivierten Kanäle.
-     *
-     * @param array{ID: int, AlarmText: string} $config
-     */
-    private function dispatchNotifications(int $sourceVarID, string $messageText, array $config): void
+    private function dispatchNotifications(int $sourceVarID, string $messageText, array $config): bool
     {
         $rawTitle = trim($config['AlarmText']) !== '' ? trim($config['AlarmText']) : 'Alarm';
         $title = mb_substr($rawTitle, 0, 32);
         $text = mb_substr($messageText, 0, 256);
         $targetID = IPS_ObjectExists($sourceVarID) ? $sourceVarID : $this->InstanceID;
+        $sentAny = false;
 
-        // 1. Kachel-Visualisierung
         if ($this->ReadPropertyBoolean('Tablet')) {
             $visID = $this->ReadPropertyInteger('VisID');
             if ($visID <= 0) {
@@ -202,37 +285,45 @@ class Alarming extends IPSModuleStrict
             }
 
             if ($visID > 0 && IPS_InstanceExists($visID)) {
-                $this->SendDebug('NOTIFY_KACHEL', 'VisID ' . $visID . ' | Titel: ' . $title . ' | Text: ' . $text, 0);
-                VISU_PostNotification($visID, $title, $text, 'Alert', $targetID);
-            } else {
-                $this->SendDebug('NOTIFY_KACHEL', 'Keine gültige Kachel-Visualisierungs-Instanz gewählt.', 0);
+                VISU_PostNotification($visID, $title, $text, 'Alert', 0);
+                $sentAny = true;
             }
         }
 
-        // 2. Handy (Symcon App / WebFront Push)
         if ($this->ReadPropertyBoolean('Mobile')) {
             $mobileID = $this->ReadPropertyInteger('MobileID');
-            if ($mobileID > 0 && IPS_InstanceExists($mobileID)) {
-                $this->SendDebug('NOTIFY_MOBILE', 'MobileID ' . $mobileID . ': ' . $text, 0);
-                if (function_exists('WFC_PushNotification')) {
-                    WFC_PushNotification($mobileID, $title, $text, 'alarm', $targetID);
-                }
-            } else {
-                $this->SendDebug('NOTIFY_MOBILE', 'Keine gültige MobileID konfiguriert.', 0);
+            if ($mobileID > 0 && IPS_InstanceExists($mobileID) && function_exists('WFC_PushNotification')) {
+                WFC_PushNotification($mobileID, $title, $text, 'alarm', $targetID);
+                $sentAny = true;
             }
         }
 
-        // 3. Telegram
         if ($this->ReadPropertyBoolean('Telegram')) {
             $telegramID = $this->ReadPropertyInteger('TelegramModulID');
             $senderID = $this->ReadPropertyInteger('SenderID');
-            if ($telegramID > 0 && IPS_InstanceExists($telegramID)) {
-                $this->SendDebug('NOTIFY_TELEGRAM', 'TelegramID ' . $telegramID . ': ' . $messageText, 0);
-                Telegram_SendText($telegramID, $messageText, $senderID);
-            } else {
-                $this->SendDebug('NOTIFY_TELEGRAM', 'Keine gültige TelegramModulID konfiguriert.', 0);
+
+            if ($telegramID > 0 && IPS_InstanceExists($telegramID) && function_exists('Telegram_SendText')) {
+                $telegramText = "🚨 *Alarm*\n" . $this->escapeTelegramMarkdown($messageText);
+                try {
+                    Telegram_SendText($telegramID, $telegramText, $senderID, 'Markdown');
+                    $sentAny = true;
+                } catch (\Throwable $e) {
+                    $this->SendDebug('NOTIFY_TELEGRAM_ERR', $e->getMessage(), 0);
+                }
             }
         }
+
+        return $sentAny;
+    }
+
+    private function escapeTelegramMarkdown(string $text): string
+    {
+        return strtr($text, [
+            '_' => '\_',
+            '*' => '\*',
+            '`' => '\`',
+            '[' => '\[',
+        ]);
     }
 
     private function getSensorDisplayName(int $varID): string
@@ -247,9 +338,6 @@ class Alarming extends IPSModuleStrict
         return $location !== '' ? $location : IPS_GetName($varID);
     }
 
-    /**
-     * @return array<int, array{ID: int, AlarmText: string}>
-     */
     private function parseSensorsConfig(string $json): array
     {
         $decoded = json_decode($json, true);
@@ -257,6 +345,7 @@ class Alarming extends IPSModuleStrict
             return [];
         }
 
+        $allowedTypes = ['auto', 'fire', 'water', 'alert'];
         $result = [];
         foreach ($decoded as $row) {
             if (!is_array($row)) {
@@ -267,18 +356,19 @@ class Alarming extends IPSModuleStrict
                 continue;
             }
             $alarmText = (string) ($row['AlarmText'] ?? '');
+            $rawType = strtolower(trim((string) ($row['AlarmType'] ?? 'auto')));
+            $alarmType = in_array($rawType, $allowedTypes, true) ? $rawType : 'auto';
+
             $result[$id] = [
-                'ID' => $id,
+                'ID'        => $id,
                 'AlarmText' => $alarmText,
+                'AlarmType' => $alarmType,
             ];
         }
 
         return $result;
     }
 
-    /**
-     * @return int[]
-     */
     private function getRegisteredSensorIDs(): array
     {
         $ids = [];
@@ -290,21 +380,47 @@ class Alarming extends IPSModuleStrict
         return $ids;
     }
 
-    /**
-     * @return array<int|string, mixed>
-     */
     private function readTriggerList(): array
     {
         $decoded = json_decode($this->ReadAttributeString('TriggerList'), true);
         return is_array($decoded) ? $decoded : [];
     }
 
-    /**
-     * @param array<int|string, mixed> $triggerArray
-     */
     private function writeTriggerList(array $triggerArray): void
     {
         $encoded = json_encode($triggerArray);
         $this->WriteAttributeString('TriggerList', is_string($encoded) ? $encoded : '{}');
+    }
+
+    private function validateConfigurationStatus(): int
+    {
+        if ($this->ReadPropertyBoolean('Tablet')) {
+            $visID = $this->ReadPropertyInteger('VisID');
+            $tabletID = $this->ReadPropertyInteger('TabletID');
+            if ($visID <= 0 && $tabletID <= 0) {
+                return 201;
+            }
+        }
+
+        if ($this->ReadPropertyBoolean('Mobile')) {
+            $mobileID = $this->ReadPropertyInteger('MobileID');
+            if ($mobileID <= 0) {
+                return 202;
+            }
+        }
+
+        if ($this->ReadPropertyBoolean('Telegram')) {
+            $telegramID = $this->ReadPropertyInteger('TelegramModulID');
+            $senderID = $this->ReadPropertyInteger('SenderID');
+
+            if ($telegramID <= 0) {
+                return 203;
+            }
+            if ($senderID <= 0) {
+                return 204;
+            }
+        }
+
+        return 102;
     }
 }

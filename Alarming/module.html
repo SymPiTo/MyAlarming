@@ -6,119 +6,460 @@
   :root {
     color-scheme: light dark;
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --bg-ok: linear-gradient(135deg, #0d9488 0%, #0f766e 55%, #115e59 100%);
+    --bg-off: linear-gradient(135deg, #475569 0%, #334155 100%);
+    --bg-water: linear-gradient(160deg, #0284c7 0%, #0369a1 50%, #0c4a6e 100%);
+    --bg-fire: linear-gradient(145deg, #dc2626 0%, #991b1b 60%, #450a0a 100%);
+    --bg-alert: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
   }
-  body {
+
+  html, body {
     margin: 0;
-    padding: 12px;
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    height: 100vh;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: transparent;
   }
+
   .tile {
-    border-radius: 10px;
+    position: relative;
     padding: 12px;
+    width: 100%;
     height: 100%;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    border: 1px solid rgba(128, 128, 128, 0.25);
-    background: rgba(128, 128, 128, 0.08);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+    overflow: hidden;
+    color: #ffffff;
+    background: var(--bg-off);
+    transition: background 0.25s ease;
   }
-  .tile.is-alarm {
-    background: rgba(220, 38, 38, 0.18);
-    border-color: rgba(220, 38, 38, 0.65);
+
+  .tile.is-compact .footer {
+    display: none;
   }
+
+  .tile.is-ok { background: var(--bg-ok); }
+  .tile.is-water {
+    background: var(--bg-water);
+    animation: pulse-water 2.4s infinite ease-in-out;
+  }
+  .tile.is-fire {
+    background: var(--bg-fire);
+    animation: pulse-fire 1.5s infinite ease-in-out;
+  }
+  .tile.is-alert {
+    background: var(--bg-alert);
+    animation: pulse-fire 1.3s infinite ease-in-out;
+  }
+
+  .tile.is-notified {
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.78);
+  }
+
   .header {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+    min-width: 0;
   }
+
   .title {
     font-weight: 600;
-    font-size: 15px;
+    font-size: 14px;
+    line-height: 1.15;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
+
   .badge {
-    font-size: 11px;
-    font-weight: 600;
+    flex-shrink: 0;
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
     padding: 3px 8px;
     border-radius: 999px;
-    background: rgba(100, 116, 139, 0.25);
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
   }
-  .badge.active {
-    background: rgba(22, 163, 74, 0.25);
-    color: #16a34a;
+  .badge.is-alarm-badge { background: #ffffff; color: #b91c1c; }
+  .tile.is-water .badge.is-alarm-badge { color: #0369a1; }
+
+  .main {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 6px 0;
+    min-height: 0;
+    flex: 1;
   }
-  .badge.alarm {
-    background: rgba(220, 38, 38, 0.28);
-    color: #dc2626;
+
+  .icon-wrap {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    min-width: 46px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.18);
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
+
+  .icon-wrap svg {
+    width: 28px;
+    height: 28px;
+    stroke: #ffffff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .is-water .icon-wrap svg {
+    fill: rgba(186, 230, 253, 0.35);
+    animation: bob 1.8s infinite ease-in-out;
+  }
+  .is-fire .icon-wrap svg {
+    fill: rgba(254, 215, 170, 0.35);
+    animation: flame-flicker 0.9s infinite ease-in-out;
+  }
+  .is-alert .icon-wrap svg {
+    fill: rgba(254, 205, 211, 0.28);
+  }
+
   .message {
-    margin-top: 10px;
-    font-size: 13px;
-    line-height: 1.4;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
     word-break: break-word;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
   }
+
   .footer {
     font-size: 11px;
-    opacity: 0.65;
-    margin-top: 8px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .channels {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .ch-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 5px;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    opacity: 0.35;
+    transition: opacity 0.2s ease, background 0.2s ease;
+  }
+
+  .ch-icon svg {
+    width: 12px;
+    height: 12px;
+    stroke: #ffffff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .ch-icon.is-enabled {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.26);
+  }
+
+  .sent-pill {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: #ffffff;
+    color: #0f766e;
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  .sent-pill.is-visible {
+    display: inline-flex;
+  }
+
+  .sent-pill svg {
+    width: 10px;
+    height: 10px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .footer-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    opacity: 0.9;
+  }
+
+  #stateHint {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  @keyframes pulse-water {
+    0%, 100% { box-shadow: inset 0 0 0 2px rgba(125, 211, 252, 0.35); }
+    50% { box-shadow: inset 0 0 22px 3px rgba(56, 189, 248, 0.65); }
+  }
+  @keyframes pulse-fire {
+    0%, 100% { box-shadow: inset 0 0 0 2px rgba(254, 202, 202, 0.35); }
+    50% { box-shadow: inset 0 0 26px 4px rgba(239, 68, 68, 0.85); }
+  }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-3px); }
+  }
+  @keyframes flame-flicker {
+    0%, 100% { transform: scale(1) translateY(0); }
+    50% { transform: scale(1.08) translateY(-2px); }
   }
 </style>
 </head>
 <body>
   <div id="tile" class="tile">
     <div class="header">
-      <span class="title">Alarmüberwachung</span>
-      <span id="statusBadge" class="badge">Inaktiv</span>
+      <span id="instanceTitle" class="title">{{INSTANCE_NAME}}</span>
+      <span id="statusBadge" class="badge">Aus</span>
     </div>
-    <div id="alarmMessage" class="message">{{ALARM_TEXT}}</div>
-    <div class="footer">Instanz #{{INSTANCE_ID}}</div>
+
+    <div class="main">
+      <div class="icon-wrap" id="iconWrap"></div>
+      <div id="alarmMessage" class="message">{{ALARM_TEXT}}</div>
+    </div>
+
+    <div class="footer" id="footerEl">
+      <div class="channels" title="Benachrichtigungskanäle">
+        <span id="chMobile" class="ch-icon" title="Handy-Nachricht deaktiviert">
+          <svg viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        </span>
+        <span id="chTelegram" class="ch-icon" title="Telegram deaktiviert">
+          <svg viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
+        </span>
+        <span id="sentPill" class="sent-pill" title="Meldung wurde verschickt">
+          <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          <span>Gesendet</span>
+        </span>
+      </div>
+      <div class="footer-right">
+        <span id="stateHint"></span>
+      </div>
+    </div>
   </div>
 
   <script>
-    const tileEl = document.getElementById('tile');
-    const badgeEl = document.getElementById('statusBadge');
-    const msgEl = document.getElementById('alarmMessage');
+    (function () {
+      const tileEl = document.getElementById('tile');
+      const mainEl = tileEl.querySelector('.main');
+      const titleEl = document.getElementById('instanceTitle');
+      const badgeEl = document.getElementById('statusBadge');
+      const msgEl = document.getElementById('alarmMessage');
+      const iconWrap = document.getElementById('iconWrap');
+      const footerEl = document.getElementById('footerEl');
+      const stateHint = document.getElementById('stateHint');
+      const chMobileEl = document.getElementById('chMobile');
+      const chTelegramEl = document.getElementById('chTelegram');
+      const sentPillEl = document.getElementById('sentPill');
 
-    function renderState(modActive, alarmText) {
-      const hasAlarm = typeof alarmText === 'string' && alarmText.trim().length > 0;
-      tileEl.classList.toggle('is-alarm', hasAlarm);
+      const ICONS = {
+        ok: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>',
+        off: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="9" y1="9" x2="15" y2="15"/></svg>',
+        water: '<svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+        fire: '<svg viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+        alert: '<svg viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
+      };
 
-      if (hasAlarm) {
-        badgeEl.textContent = 'ALARM';
-        badgeEl.className = 'badge alarm';
-        msgEl.textContent = alarmText;
-      } else if (modActive) {
-        badgeEl.textContent = 'Aktiv';
-        badgeEl.className = 'badge active';
-        msgEl.textContent = 'Keine aktiven Alarme';
-      } else {
-        badgeEl.textContent = 'Aus';
-        badgeEl.className = 'badge';
-        msgEl.textContent = 'Überwachung deaktiviert';
+      function clamp(val, min, max) {
+        return Math.max(min, Math.min(max, val));
       }
-    }
 
-    renderState({{MOD_ACTIVE}} === 1, msgEl.textContent);
+      function applyTileSize() {
+        const rect = tileEl.getBoundingClientRect();
+        const w = rect.width || document.documentElement.clientWidth || window.innerWidth || 240;
+        const h = rect.height || document.documentElement.clientHeight || window.innerHeight || 140;
 
-    window.addEventListener('message', (event) => {
-      if (!event || typeof event.data !== 'string') return;
-      try {
-        const parsed = JSON.parse(event.data);
-        const data = parsed && typeof parsed.data !== 'undefined' ? parsed.data : parsed;
-        const obj = typeof data === 'string' ? JSON.parse(data) : data;
-        if (obj && typeof obj === 'object') {
-          renderState(Boolean(obj.modActive), String(obj.alarmText ?? ''));
+        const base = Math.min(h * 0.85, w * 0.52);
+
+        const pad = Math.round(clamp(base * 0.07, 5, 28));
+        const gap = Math.round(clamp(w * 0.04, 6, 28));
+        const titlePx = Math.round(clamp(base * 0.085, 9, 24));
+        const msgPx = Math.round(clamp(base * 0.115, 10, 38));
+        const badgePx = Math.round(clamp(base * 0.058, 8, 15));
+        const footerPx = Math.round(clamp(base * 0.062, 8, 14));
+        const iconBoxPx = Math.round(clamp(base * 0.42, 28, 160));
+        const iconSvgPx = Math.round(iconBoxPx * 0.62);
+        const iconRadiusPx = Math.round(clamp(iconBoxPx * 0.24, 6, 28));
+
+        tileEl.style.padding = pad + 'px';
+        mainEl.style.gap = gap + 'px';
+        mainEl.style.margin = Math.round(clamp(h * 0.03, 2, 16)) + 'px 0';
+
+        titleEl.style.fontSize = titlePx + 'px';
+        msgEl.style.fontSize = msgPx + 'px';
+        badgeEl.style.fontSize = badgePx + 'px';
+        badgeEl.style.padding = Math.round(clamp(badgePx * 0.28, 2, 7)) + 'px ' + Math.round(clamp(badgePx * 0.85, 5, 16)) + 'px';
+        footerEl.style.fontSize = footerPx + 'px';
+
+        iconWrap.style.width = iconBoxPx + 'px';
+        iconWrap.style.height = iconBoxPx + 'px';
+        iconWrap.style.minWidth = iconBoxPx + 'px';
+        iconWrap.style.borderRadius = iconRadiusPx + 'px';
+
+        const svgEl = iconWrap.querySelector('svg');
+        if (svgEl) {
+          svgEl.style.width = iconSvgPx + 'px';
+          svgEl.style.height = iconSvgPx + 'px';
         }
-      } catch (e) {
-        // Ignoriere nicht-JSON Nachrichten
+
+        tileEl.classList.toggle('is-compact', h < 110);
+        msgEl.style.webkitLineClamp = String(h < 95 ? 1 : (h > 280 ? 5 : 3));
       }
-    });
+
+      if (typeof ResizeObserver !== 'undefined') {
+        const ro = new ResizeObserver(function () {
+          requestAnimationFrame(applyTileSize);
+        });
+        ro.observe(document.documentElement);
+        ro.observe(tileEl);
+      }
+      window.addEventListener('resize', function () {
+        requestAnimationFrame(applyTileSize);
+      });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', function () {
+          requestAnimationFrame(applyTileSize);
+        });
+      }
+
+      let ticks = 0;
+      const bootTimer = setInterval(function () {
+        applyTileSize();
+        ticks++;
+        if (ticks >= 8) clearInterval(bootTimer);
+      }, 250);
+
+      function renderChannels(notifyMobile, notifyTelegram, notifySent) {
+        const mobileOn = Boolean(notifyMobile);
+        const telegramOn = Boolean(notifyTelegram);
+        const sentOn = Boolean(notifySent);
+
+        chMobileEl.classList.toggle('is-enabled', mobileOn);
+        chMobileEl.title = mobileOn ? 'Handy-Nachricht aktiv' : 'Handy-Nachricht deaktiviert';
+
+        chTelegramEl.classList.toggle('is-enabled', telegramOn);
+        chTelegramEl.title = telegramOn ? 'Telegram aktiv' : 'Telegram deaktiviert';
+
+        sentPillEl.classList.toggle('is-visible', sentOn);
+        tileEl.classList.toggle('is-notified', sentOn);
+      }
+
+      function resolveAlarmType(alarmType, text) {
+        const t = (alarmType || '').toLowerCase();
+        if (t === 'water' || t === 'fire' || t === 'alert') return t;
+        const lower = (text || '').toLowerCase();
+        if (/wasser|leck|feucht|flut|rohrbruch|keller/.test(lower)) return 'water';
+        if (/rauch|feuer|brand|hitze|qualm|melder|co2/.test(lower)) return 'fire';
+        return 'alert';
+      }
+
+      function renderState(modActive, alarmText, alarmType) {
+        const cleanText = (alarmText || '').replace('{{ALARM_TEXT}}', '').trim();
+        const hasAlarm = cleanText.length > 0;
+
+        tileEl.classList.remove('is-ok', 'is-water', 'is-fire', 'is-alert');
+        badgeEl.classList.remove('is-alarm-badge');
+
+        if (hasAlarm) {
+          const type = resolveAlarmType(alarmType, cleanText);
+          tileEl.classList.add('is-' + type);
+          badgeEl.classList.add('is-alarm-badge');
+          iconWrap.innerHTML = ICONS[type] || ICONS.alert;
+          msgEl.textContent = cleanText;
+          badgeEl.textContent = type === 'water' ? 'Wasseralarm' : (type === 'fire' ? 'Feuer / Rauch' : 'ALARM');
+          stateHint.textContent = 'Aktiv';
+        } else if (modActive) {
+          tileEl.classList.add('is-ok');
+          badgeEl.textContent = 'Aktiv';
+          iconWrap.innerHTML = ICONS.ok;
+          msgEl.textContent = 'Keine aktiven Alarme';
+          stateHint.textContent = 'Überwachung läuft';
+        } else {
+          badgeEl.textContent = 'Aus';
+          iconWrap.innerHTML = ICONS.off;
+          msgEl.textContent = 'Überwachung deaktiviert';
+          stateHint.textContent = 'Pausiert';
+        }
+
+        applyTileSize();
+      }
+
+      const rawTitle = titleEl.textContent;
+      if (rawTitle.indexOf('{{INSTANCE_NAME}}') === -1 && rawTitle.trim() !== '') {
+        titleEl.textContent = rawTitle.trim();
+      }
+
+      const initialModActive = '{{MOD_ACTIVE}}' === '1' || '{{MOD_ACTIVE}}' === 'true';
+      const initialAlarmType = '{{ALARM_TYPE}}'.indexOf('{{ALARM_TYPE}}') === -1 ? '{{ALARM_TYPE}}' : '';
+      const initialMobile = '{{NOTIFY_MOBILE}}' === '1' || '{{NOTIFY_MOBILE}}' === 'true';
+      const initialTelegram = '{{NOTIFY_TELEGRAM}}' === '1' || '{{NOTIFY_TELEGRAM}}' === 'true';
+      const initialSent = '{{NOTIFY_SENT}}' === '1' || '{{NOTIFY_SENT}}' === 'true';
+
+      renderChannels(initialMobile, initialTelegram, initialSent);
+      renderState(initialModActive, msgEl.textContent, initialAlarmType);
+
+      window.addEventListener('message', function (event) {
+        let data = event && event.data;
+        if (typeof data === 'string') {
+          try { data = JSON.parse(data); } catch (e) { return; }
+        }
+        if (!data || typeof data !== 'object') return;
+        if (data.data && typeof data.data === 'object') data = data.data;
+        if (!('modActive' in data) && !('alarmText' in data) && !('instanceName' in data)) return;
+
+        if (typeof data.instanceName === 'string' && data.instanceName.trim() !== '') {
+          titleEl.textContent = data.instanceName.trim();
+        }
+        renderChannels(
+          'notifyMobile' in data ? data.notifyMobile : initialMobile,
+          'notifyTelegram' in data ? data.notifyTelegram : initialTelegram,
+          'notifySent' in data ? data.notifySent : false
+        );
+        renderState(
+          Boolean(data.modActive),
+          String(data.alarmText || ''),
+          String(data.alarmType || '')
+        );
+      });
+    })();
   </script>
 </body>
 </html>

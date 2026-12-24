@@ -8,7 +8,7 @@
     },
     "version": "1.0",
     "build": 1,
-    "date": 1765401600,
+    "date": 20261224,
     "modules": [
         "BatteryAlarm/module.json",
 		"Alarming/module.json"

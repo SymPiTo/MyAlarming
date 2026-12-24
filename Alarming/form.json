@@ -1,90 +1,102 @@
 {
-    "$schema": "https://www.symcon.de/assets/files/validation/formSchema.json",
-    "elements": [
+  "elements": [
+    {
+      "type": "CheckBox",
+      "name": "ModActive",
+      "caption": "Überwachung aktiv"
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Sensoren",
+      "items": [
         {
-            "type": "CheckBox",
-            "name": "ModActive",
-            "caption": "Modul aktiv"
-        },
-        {
-            "name": "Tablet",
-            "type": "CheckBox",
-            "caption": "Tablet / Kachelansicht aktivieren"
-        },
-        {
-            "type": "SelectInstance",
-            "name": "VisID",
-            "caption": "Kachel-Visualisierung auswählen"
-        },
-        {
-            "name": "Mobile",
-            "type": "CheckBox",
-            "caption": "Mobile / Symcon-App aktivieren"
-        },
-        {
-            "type": "SelectInstance",
-            "name": "MobileID",
-            "caption": "Mobile / WebFront-Instanz auswählen"
-        },
-        {
-            "name": "Telegram",
-            "type": "CheckBox",
-            "caption": "Telegram aktivieren"
-        },
-        {
-            "type": "SelectInstance",
-            "name": "TelegramModulID",
-            "caption": "Telegram-Modul auswählen"
-        },
-        {
-            "name": "SenderID",
-            "type": "NumberSpinner",
-            "caption": "Telegram Sender ID"
-        },
-        {
-            "type": "List",
-            "name": "Sensors",
-            "caption": "Überwachte Sensoren und individueller Alarmtext",
-            "rowCount": 5,
-            "add": true,
-            "delete": true,
-            "sort": {
-                "column": "ID",
-                "direction": "ascending"
-            },
-            "columns": [
-                {
-                    "name": "ID",
-                    "caption": "Sensorvariable",
-                    "width": "220px",
-                    "add": 0,
-                    "edit": {
-                        "type": "SelectVariable"
-                    }
-                },
-                {
-                    "name": "AlarmText",
-                    "caption": "Individueller Alarmtext",
-                    "width": "auto",
-                    "add": "",
-                    "edit": {
-                        "type": "ValidationTextBox"
-                    }
-                }
-            ],
-            "values": []
+          "type": "List",
+          "name": "Sensors",
+          "caption": "Überwachte Sensoren",
+          "rowCount": 5,
+          "add": true,
+          "delete": true,
+          "columns": [
+            { "name": "ID", "caption": "Variable", "width": "220px", "add": 0, "edit": { "type": "SelectVariable" } },
+            { "name": "AlarmText", "caption": "Alarmtext", "width": "260px", "add": "", "edit": { "type": "ValidationTextBox" } },
+            {
+              "name": "AlarmType",
+              "caption": "Typ",
+              "width": "120px",
+              "add": "auto",
+              "edit": {
+                "type": "Select",
+                "options": [
+                  { "caption": "Auto", "value": "auto" },
+                  { "caption": "Feuer / Rauch", "value": "fire" },
+                  { "caption": "Wasser", "value": "water" },
+                  { "caption": "Alarm", "value": "alert" }
+                ]
+              }
+            }
+          ]
         }
-    ],
-    "status": [
-        {
-            "code": 102,
-            "icon": "active",
-            "caption": "Modul ist aktiv"
-        },
-        {
-            "code": 201,
-            "icon": "error",
-            "caption": "Modul ist deaktiviert oder Ziel-Instanz fehlt"
-        }
-    ]
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Tablet / Kachel-Visualisierung",
+      "items": [
+        { "type": "CheckBox", "name": "Tablet", "caption": "Tablet-Benachrichtigung aktiv" },
+        { "type": "SelectInstance", "name": "VisID", "caption": "Kachel-Visualisierung (VisID)" },
+        { "type": "SelectInstance", "name": "TabletID", "caption": "Alternative Tablet-Instanz (Fallback)" }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Handy-Nachricht (Mobile)",
+      "items": [
+        { "type": "CheckBox", "name": "Mobile", "caption": "Handy-Benachrichtigung aktiv" },
+        { "type": "SelectInstance", "name": "MobileID", "caption": "WebFront / Mobile-Instanz" }
+      ]
+    },
+    {
+      "type": "ExpansionPanel",
+      "caption": "Telegram",
+      "items": [
+        { "type": "CheckBox", "name": "Telegram", "caption": "Telegram-Benachrichtigung aktiv" },
+        { "type": "SelectInstance", "name": "TelegramModulID", "caption": "Telegram-Modul-Instanz" },
+        { "type": "NumberSpinner", "name": "SenderID", "caption": "Telegram Sender-ID", "minimum": 0 }
+      ]
+    }
+  ],
+  "status": [
+    {
+      "code": 102,
+      "icon": "active",
+      "caption": "Instanz aktiv und vollständig konfiguriert"
+    },
+    {
+      "code": 201,
+      "icon": "error",
+      "caption": "Tablet ist aktiviert, aber es wurde keine Kachel-Visualisierung (VisID / TabletID) ausgewählt."
+    },
+    {
+      "code": 202,
+      "icon": "error",
+      "caption": "Handy-Nachricht ist aktiviert, aber es wurde keine Mobile-/WebFront-Instanz ausgewählt."
+    },
+    {
+      "code": 203,
+      "icon": "error",
+      "caption": "Telegram ist aktiviert, aber das Telegram-Modul fehlt."
+    },
+    {
+      "code": 204,
+      "icon": "error",
+      "caption": "Telegram ist aktiviert, aber die Telegram Sender-ID (größer 0) fehlt."
+    }
+  ],
+  "actions": [
+    {
+      "type": "Button",
+      "caption": "Konfiguration prüfen",
+      "onClick": "IPS_ApplyChanges($id);"
+    }
+  ]
 }
